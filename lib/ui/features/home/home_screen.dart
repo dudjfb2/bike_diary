@@ -1,12 +1,10 @@
 import 'package:flutter/material.dart';
 import '../home/home_dashboard.dart';
 import '../profile/profile_screen.dart';
+import '../rides/rides_screen.dart';
 
 /// Main scaffold with bottom [NavigationBar] mirroring the mockup's
 /// 4-tab layout: Головна · Поїздки · Сервіс · Профіль.
-///
-/// Tabs 1 (Поїздки) and 2 (Сервіс) are placeholder screens — they will be
-/// implemented in future lab work.
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
@@ -28,6 +26,8 @@ class _HomeScreenState extends State<HomeScreen> {
     switch (_selectedIndex) {
       case 0:
         return const HomeDashboard();
+      case 1:
+        return const RidesScreen();
       case 3:
         return const ProfileScreen();
       default:
