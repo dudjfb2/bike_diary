@@ -39,7 +39,7 @@ class AppConfig {
   /// Конфігурація для промислового середовища (`prod`).
   static const AppConfig prod = AppConfig(
     environment: AppEnvironment.prod,
-    appTitle: 'Щоденник велосипедиста',
+    appTitle: 'Щоденник велосипедиста (показ для здачі лаби)',
     environmentLabel: 'PROD',
     enableLogging: false,
     showEnvBanner: false,

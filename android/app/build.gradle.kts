@@ -34,7 +34,7 @@ android {
         }
         create("prod") {
             dimension = "environment"
-            manifestPlaceholders["appName"] = "Bike Diary"
+            manifestPlaceholders["appName"] = "Щоденник велосипедиста (показ для здачі лаби)"
         }
     }
 

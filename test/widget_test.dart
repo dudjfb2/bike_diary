@@ -5,6 +5,6 @@ void main() {
   testWidgets('App starts with LoginScreen', (WidgetTester tester) async {
     await tester.pumpWidget(const BikeDiaryApp());
     await tester.pumpAndSettle();
-    expect(find.text('Щоденник велосипедиста'), findsWidgets);
+    expect(find.textContaining('Щоденник велосипедиста'), findsWidgets);
   });
 }
