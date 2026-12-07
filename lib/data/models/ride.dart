@@ -25,6 +25,33 @@ class Ride {
   /// Formatted summary string (e.g. "24,6 км · 1:12 год").
   String get formattedSummary => '${distanceKm.toStringAsFixed(1).replaceAll('.', ',')} км · $duration год';
 
+  /// Серіалізація у Map для збереження в Cloud Firestore.
+  Map<String, dynamic> toMap() => {
+        'title': title,
+        'subtitle': subtitle,
+        'date': date,
+        'distanceKm': distanceKm,
+        'duration': duration,
+        'bike': bike,
+        'note': note,
+        'isFavorite': isFavorite,
+      };
+
+  /// Створення моделі з документа Firestore.
+  factory Ride.fromMap(String id, Map<String, dynamic> map) {
+    return Ride(
+      id: id,
+      title: (map['title'] ?? '') as String,
+      subtitle: (map['subtitle'] ?? '') as String,
+      date: (map['date'] ?? '') as String,
+      distanceKm: ((map['distanceKm'] ?? 0) as num).toDouble(),
+      duration: (map['duration'] ?? '0:00') as String,
+      bike: (map['bike'] ?? '') as String,
+      note: (map['note'] ?? '') as String,
+      isFavorite: (map['isFavorite'] ?? false) as bool,
+    );
+  }
+
   Ride copyWith({
     String? id,
     String? title,
@@ -49,3 +76,4 @@ class Ride {
     );
   }
 }
+

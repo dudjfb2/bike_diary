@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import '../home/home_dashboard.dart';
 import '../profile/profile_screen.dart';
 import '../rides/rides_screen.dart';
+import '../service/service_screen.dart';
 
-/// Main scaffold with bottom [NavigationBar] mirroring the mockup's
-/// 4-tab layout: Головна · Поїздки · Сервіс · Профіль.
+/// Головний каркас застосунку з нижньою панеллю навігації [NavigationBar].
+/// Відповідає 4-вкладковому макету ЛР №2: Головна · Поїздки · Сервіс · Профіль.
+/// Задовольняє вимоги ЛР №5 (п. 1.1).
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
@@ -22,16 +24,22 @@ class _HomeScreenState extends State<HomeScreen> {
     _NavItem(icon: Icons.person_outlined, selectedIcon: Icons.person, label: 'Профіль'),
   ];
 
+  void _onNavigateToTab(int index) {
+    setState(() => _selectedIndex = index);
+  }
+
   Widget get _body {
     switch (_selectedIndex) {
       case 0:
-        return const HomeDashboard();
+        return HomeDashboard(onNavigateToService: () => _onNavigateToTab(2));
       case 1:
         return const RidesScreen();
+      case 2:
+        return const ServiceScreen();
       case 3:
         return const ProfileScreen();
       default:
-        return _PlaceholderTab(label: _items[_selectedIndex].label);
+        return const HomeDashboard();
     }
   }
 
@@ -47,7 +55,7 @@ class _HomeScreenState extends State<HomeScreen> {
       body: _body,
       bottomNavigationBar: NavigationBar(
         selectedIndex: _selectedIndex,
-        onDestinationSelected: (i) => setState(() => _selectedIndex = i),
+        onDestinationSelected: _onNavigateToTab,
         destinations: _items
             .map(
               (item) => NavigationDestination(
@@ -57,23 +65,6 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             )
             .toList(),
-      ),
-    );
-  }
-}
-
-/// Simple placeholder for tabs not yet implemented.
-class _PlaceholderTab extends StatelessWidget {
-  const _PlaceholderTab({required this.label});
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Text(
-        '$label\n(буде реалізовано)',
-        textAlign: TextAlign.center,
-        style: Theme.of(context).textTheme.bodyLarge,
       ),
     );
   }
@@ -89,4 +80,3 @@ class _NavItem {
   final IconData selectedIcon;
   final String label;
 }
-

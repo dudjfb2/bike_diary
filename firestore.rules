@@ -1,0 +1,146 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+// users/{uid}                  optional profile doc (owner-only, max 20 scalar-ish fields)
+// users/{uid}/rides/{id}       title(str 1-100, req), subtitle, date, duration, bike (str <=200),
+//                              note (str <=2000), distanceKm (num>=0), isFavorite (bool),
+//                              createdAt (int, req, immutable)
+// users/{uid}/bikes/{id}       name(str 1-100, req), model, type, photoUrl, purchaseDate (str <=200/2048),
+//                              notes (str <=2000), mileageKm (num>=0), nextServiceKm (num>=0),
+//                              isPrimary (bool), createdAt (int, req, immutable)
+// users/{uid}/service_records/{id}
+//                              title(str 1-100, req), bikeId, bikeName, serviceType, date,
+//                              nextDueDate (str <=200), description (str <=2000), costUah (num>=0),
+//                              isCompleted (bool), createdAt (int, req, immutable)
+// Non-listed fields are rejected (strict schema). Optional fields may be omitted.
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function optStr(data, field, maxLen) {
+      return !(field in data) ||
+             (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function optNum(data, field) {
+      return !(field in data) ||
+             (data[field] is number && data[field] >= 0 && data[field] < 1000000000);
+    }
+
+    function optBool(data, field) {
+      return !(field in data) || data[field] is bool;
+    }
+
+    function reqStr(data, field, minLen, maxLen) {
+      return field in data && data[field] is string &&
+             data[field].size() >= minLen && data[field].size() <= maxLen;
+    }
+
+    function validCreatedAt(data) {
+      return 'createdAt' in data && data.createdAt is int && data.createdAt >= 0;
+    }
+
+    function isValidRide(data) {
+      return data.keys().hasOnly(['title', 'subtitle', 'date', 'distanceKm', 'duration',
+                                  'bike', 'note', 'isFavorite', 'createdAt']) &&
+             reqStr(data, 'title', 1, 100) &&
+             validCreatedAt(data) &&
+             optStr(data, 'subtitle', 200) &&
+             optStr(data, 'date', 100) &&
+             optStr(data, 'duration', 100) &&
+             optStr(data, 'bike', 200) &&
+             optStr(data, 'note', 2000) &&
+             optNum(data, 'distanceKm') &&
+             optBool(data, 'isFavorite');
+    }
+
+    function isValidBike(data) {
+      return data.keys().hasOnly(['name', 'model', 'type', 'mileageKm', 'nextServiceKm',
+                                  'photoUrl', 'purchaseDate', 'isPrimary', 'notes', 'createdAt']) &&
+             reqStr(data, 'name', 1, 100) &&
+             validCreatedAt(data) &&
+             optStr(data, 'model', 200) &&
+             optStr(data, 'type', 100) &&
+             optStr(data, 'photoUrl', 2048) &&
+             optStr(data, 'purchaseDate', 100) &&
+             optStr(data, 'notes', 2000) &&
+             optNum(data, 'mileageKm') &&
+             optNum(data, 'nextServiceKm') &&
+             optBool(data, 'isPrimary');
+    }
+
+    function isValidServiceRecord(data) {
+      return data.keys().hasOnly(['bikeId', 'bikeName', 'title', 'serviceType', 'date',
+                                  'description', 'nextDueDate', 'costUah', 'isCompleted',
+                                  'createdAt']) &&
+             reqStr(data, 'title', 1, 100) &&
+             validCreatedAt(data) &&
+             optStr(data, 'bikeId', 200) &&
+             optStr(data, 'bikeName', 200) &&
+             optStr(data, 'serviceType', 100) &&
+             optStr(data, 'date', 100) &&
+             optStr(data, 'description', 2000) &&
+             optStr(data, 'nextDueDate', 100) &&
+             optNum(data, 'costUah') &&
+             optBool(data, 'isCompleted');
+    }
+
+    function isValidUserDoc(data) {
+      return data.keys().size() <= 20 &&
+             data.keys().hasOnly(['displayName', 'email', 'photoUrl', 'createdAt', 'updatedAt']) &&
+             optStr(data, 'displayName', 200) &&
+             optStr(data, 'email', 320) &&
+             optStr(data, 'photoUrl', 2048) &&
+             (!('createdAt' in data) || data.createdAt is int || data.createdAt is timestamp) &&
+             (!('updatedAt' in data) || data.updatedAt is int || data.updatedAt is timestamp);
+    }
+
+    function createdAtUnchanged() {
+      return request.resource.data.createdAt == resource.data.createdAt;
+    }
+
+    match /users/{userId} {
+      allow read: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidUserDoc(request.resource.data);
+      allow update: if isOwner(userId) && isValidUserDoc(request.resource.data);
+      allow delete: if isOwner(userId);
+
+      match /rides/{rideId} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidRide(request.resource.data);
+        allow update: if isOwner(userId) && isValidRide(request.resource.data) && createdAtUnchanged();
+        allow delete: if isOwner(userId);
+      }
+
+      match /bikes/{bikeId} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidBike(request.resource.data);
+        allow update: if isOwner(userId) && isValidBike(request.resource.data) && createdAtUnchanged();
+        allow delete: if isOwner(userId);
+      }
+
+      match /service_records/{recordId} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidServiceRecord(request.resource.data);
+        allow update: if isOwner(userId) && isValidServiceRecord(request.resource.data) && createdAtUnchanged();
+        allow delete: if isOwner(userId);
+      }
+    }
+  }
+}
